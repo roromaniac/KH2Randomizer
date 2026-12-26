@@ -1,11 +1,11 @@
 """
 Compatibility patches for third-party libraries.
 
-Import this module before importing kh2fmbr/khbr.
+Import this module before importing khbr/khbr.
 """
 import yaml
 
-# kh2fmbr calls yaml.load without a Loader, which PyYAML 6 no longer allows.
+# khbr calls yaml.load without a Loader, which PyYAML 6 no longer allows.
 # Make bare yaml.load default to SafeLoader (PyYAML 5.x used FullLoader with a
 # warning; the data files involved are plain YAML, so SafeLoader suffices).
 if not getattr(yaml, "_kh2rando_load_patched", False):

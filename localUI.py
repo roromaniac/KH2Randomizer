@@ -252,7 +252,7 @@ class KH2RandomizerApp(QMainWindow):
         CosmeticsMod.bootstrap_cosmetics_files()
 
         # using this to change settings when these files are provided
-        self.boss_enemy_overrides = appconfig.read_boss_enemy_override_files()
+        # self.boss_enemy_overrides = appconfig.read_boss_enemy_override_files()
 
         random.seed(str(datetime.datetime.now()))
 
@@ -653,6 +653,11 @@ class KH2RandomizerApp(QMainWindow):
             try:
                 if shared_string is None:
                     shared_string = self.createSharedString()
+                self.boss_enemy_overrides = appconfig.read_boss_enemy_override_files(
+                    location_override_path=self.settings.get("override_locations"),
+                    enemy_override_path=self.settings.get("override_enemies"),
+                    location_ard_map_path=self.settings.get("override_location_ard_map"),
+                )
                 rando_settings = RandomizerSettings(self.seedName.text(),makeSpoilerLog,LOCAL_UI_VERSION,self.settings,shared_string,self.boss_enemy_overrides)
                 if backup_settings:
                     self.settings.apply_settings_string(backup_settings)

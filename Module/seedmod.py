@@ -29,12 +29,12 @@ def _relative_mod_file(name: str) -> str:
 
 def _better_stt_asset(name: str) -> str:
     """
-    Path to one of the Better STT binary assets. These ship inside kh2fmbr, so can be read from there to save exe space
+    Path to one of the Better STT binary assets. These ship inside khbr, so can be read from there to save exe space
     """
-    from Module import compat as _compat  # noqa: F401 - must precede kh2fmbr import
-    import kh2fmbr
+    from Module import compat as _compat  # noqa: F401 - must precede khbr import
+    import khbr
 
-    return os.path.join(os.path.dirname(kh2fmbr.__file__), "KH2", "data", "bin", "better_stt", name)
+    return os.path.join(os.path.dirname(khbr.__file__), "KH2", "data", "bin", "better_stt", name)
 
 
 @dataclass(frozen=True)

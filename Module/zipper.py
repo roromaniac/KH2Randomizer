@@ -2,7 +2,9 @@ import base64
 import io
 import json
 import random
+import shutil
 from itertools import accumulate
+from pathlib import Path
 from typing import Optional, Any
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -84,14 +86,14 @@ def _assignment_subset_from_type(
 
 
 def _run_khbr(
-    platform: str, enemy_options: dict, mod_yml: ModYml, out_zip: ZipFile
+    platform: str, enemy_options: dict, mod_yml: ModYml, out_zip: ZipFile, ui_settings: SeedSettings
 ) -> tuple[Optional[str], dict[str, list]]:
     if platform == "PC":
         enemy_options["memory_expansion"] = True
     else:
         enemy_options["memory_expansion"] = False
 
-    enemy_spoilers = _invoke_khbr_with_overrides(enemy_options, mod_yml.data, out_zip)
+    enemy_spoilers = _invoke_khbr_with_overrides(enemy_options, mod_yml.data, out_zip, ui_settings)
 
     lines = enemy_spoilers.split("\n")
 
@@ -232,17 +234,32 @@ class SynthLocation:
 SeedZipResult = tuple[io.BytesIO, Optional[str], Optional[str]]
 SeedNotZipResult = tuple[Optional[str], Optional[str]]
 
+def _apply_selected_override_files(settings):
+    # setting name -> filename khbr reads from the current folder
+    destinations = {
+        "override_locations": "override_locations.yaml",
+        "override_enemies": "override_enemies.yaml",
+        "override_location_ard_map": "override_location-ard-map.json",
+    }
+    for setting_name, dest_name in destinations.items():
+        selected_override_path = settings.get(setting_name)
+        dest = Path(dest_name)
+        if selected_override_path and selected_override_path != "None" and Path(selected_override_path).is_file():
+            shutil.copyfile(selected_override_path, dest)
+        elif dest.is_file():
+            dest.unlink()
+
 
 def _invoke_khbr_with_overrides(
-    enemy_options: dict, mod: dict[str, Any], out_zip: ZipFile
+    enemy_options: dict, mod: dict[str, Any], out_zip: ZipFile, ui_settings: SeedSettings
 ):
     # """
     # A function that mimics the call to generateToZip in khbr. Splitting this out to allow for granular control of
     # khbr's boss placement.
     # """
-    # from kh2fmbr.randomizer import Randomizer as BossEnemyRandomizer
-    # from kh2fmbr.KH2.EnemyManager import EnemyManager
-    # from kh2fmbr.textutils import create_spoiler_text
+    # from khbr.randomizer import Randomizer as BossEnemyRandomizer
+    # from khbr.KH2.EnemyManager import EnemyManager
+    # from khbr.textutils import create_spoiler_text
 
     random.seed(
         str(enemy_options)
@@ -296,8 +313,9 @@ def _invoke_khbr_with_overrides(
     # return create_spoiler_text(game_data.spoilers)
 
     ### Backup old way
-    from Module import compat as _compat  # noqa: F401 - must precede kh2fmbr import
-    from kh2fmbr.randomizer import Randomizer as BossEnemyRandomizer
+    from Module import compat as _compat  # noqa: F401 - must precede khbr import
+    from khbr.randomizer import Randomizer as BossEnemyRandomizer
+    _apply_selected_override_files(ui_settings)
     enemySpoilers = BossEnemyRandomizer().generateToZip("kh2", enemy_options, mod, out_zip)
     return enemySpoilers
 
@@ -518,7 +536,7 @@ class SeedZip:
 
         if _should_run_khbr():
             return _run_khbr(
-                self.extra_data.platform, enemy_options, mod.mod_yml, out_zip
+                self.extra_data.platform, enemy_options, mod.mod_yml, out_zip, self.settings.ui_settings
             )
         else:
             return None, {}
@@ -1900,7 +1918,7 @@ class BossEnemyOnlyZip:
             )
 
             enemy_spoilers, _ = _run_khbr(
-                self.platform, self.enemy_options, mod, out_zip
+                self.platform, self.enemy_options, mod, out_zip, self.settings
             )
 
             mod.write_to_zip_file(out_zip)

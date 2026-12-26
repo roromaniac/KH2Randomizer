@@ -23,16 +23,24 @@ def read_app_config() -> dict:
         return {}
 
 
-def read_boss_enemy_override_files() -> str:
+def read_boss_enemy_override_files(
+    location_override_path: str = "",
+    enemy_override_path: str = "",
+    location_ard_map_path: str = "",
+) -> str:
     result_string = ""
-    location_override_path = Path('override_enemies.yaml').absolute()
+    location_override_path = Path(location_override_path).absolute()
     if location_override_path.is_file():
         with open(location_override_path, encoding='utf-8') as location_override:
             result_string += location_override.read()
-    enemy_override_path = Path('override_enemies.yaml').absolute()
+    enemy_override_path = Path(enemy_override_path).absolute()
     if enemy_override_path.is_file():
         with open(enemy_override_path, encoding='utf-8') as enemy_override:
             result_string += enemy_override.read()
+    location_ard_map_path = Path(location_ard_map_path).absolute()
+    if location_ard_map_path.is_file():
+        with open(location_ard_map_path, encoding='utf-8') as location_ard_map:
+            result_string += location_ard_map.read()
     return result_string
 
 

@@ -27,6 +27,12 @@ class BossEnemyMenu(KH2Submenu):
         for setting in seedSettings.enemy_settings:
             self.add_option(setting.name)
         self.end_group('Enemies')
+
+        self.start_group()
+        for setting in seedSettings.override_settings:
+            self.add_option(setting.name)
+        self.end_group('Boss/Enemy Overrides')
+
         self.start_group()
         boss_enemy_mod_button_ps2 = QPushButton('Generate Boss/Enemy-Only Mod (PCSX2)')
         boss_enemy_mod_button = QPushButton('Generate Boss/Enemy-Only Mod (PC)')

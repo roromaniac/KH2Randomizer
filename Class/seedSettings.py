@@ -5,12 +5,13 @@ import string
 import textwrap
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Callable, Any
+from pathlib import Path
+from typing import Callable, Any, Literal
 
 from bitstring import BitArray
 
-from Module import compat as _compat  # noqa: F401 - must precede kh2fmbr import
-from kh2fmbr.randomizer import Randomizer as khbr
+from Module import compat as _compat  # noqa: F401 - must precede khbr import
+from khbr.randomizer import Randomizer as khbr
 
 from Class import settingkey
 from Class.exceptions import SettingsException
@@ -3533,20 +3534,54 @@ _all_settings = [
 ]
 
 
+def _list_override_paths(
+    override_type: Literal
+        [
+            "override_locations", 
+            "override_enemies", 
+            "override_location_ard_map"
+        ] = "override_locations"
+    ) -> list[str]:
+    """Return every file and folder path inside overrides/, including nested ones."""
+    override_paths = ["None"]
+    overrides_folder = Path("overrides")
+    if not overrides_folder.is_dir():
+        return override_paths
+    filetype = "json" if override_type == "override_location_ard_map" else "yaml"
+    for path in [x for x in sorted(overrides_folder.rglob(f"*{override_type}.{filetype}")) if x.is_file()]:
+        override_paths.append(path.as_posix())
+    return override_paths
+
+
 def _get_boss_enemy_settings():
     boss_settings = []
     enemy_settings = []
+    override_settings = []
     boss_enemy_config = khbr()._get_game("kh2").get_options()
     for key in boss_enemy_config.keys():
         if key == "memory_expansion":
             continue
         config = boss_enemy_config[key]
 
+        # if it's neither enemy, nor override, it's boss
         enemy_type = config.get("type") == "enemy"
+        override_type = config.get("type") == "override"
         group = SettingGroup.ENEMY_RANDO if enemy_type else SettingGroup.BOSS_RANDO
 
         possible_values = config["possible_values"]
-        if True in possible_values:
+        if override_type:
+            # Override options use a dropdown of paths from the overrides folder.
+            override_choices = {override_path: override_path for override_path in _list_override_paths(key)}
+            ui_widget = SingleSelect(
+                name=key,
+                group=group,
+                ui_label=config["display_name"],
+                choices=override_choices,
+                shared=True,
+                default="None",
+                tooltip=config["description"],
+            )
+        elif True in possible_values:
             # needs to be a toggle
             ui_widget = Toggle(
                 name=key,
@@ -3570,13 +3605,15 @@ def _get_boss_enemy_settings():
             )
         if enemy_type:
             enemy_settings.append(ui_widget)
+        elif override_type:
+            override_settings.append(ui_widget)
         else:
             boss_settings.append(ui_widget)
-    return boss_settings, enemy_settings
+    return boss_settings, enemy_settings, override_settings
 
 
-boss_settings, enemy_settings = _get_boss_enemy_settings()
-for boss_enemy_setting in boss_settings + enemy_settings:
+boss_settings, enemy_settings, override_settings = _get_boss_enemy_settings()
+for boss_enemy_setting in boss_settings + enemy_settings + override_settings:
     _all_settings.append(boss_enemy_setting)
 
 _all_settings.extend([
