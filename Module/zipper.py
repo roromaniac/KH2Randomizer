@@ -235,7 +235,7 @@ SeedZipResult = tuple[io.BytesIO, Optional[str], Optional[str]]
 SeedNotZipResult = tuple[Optional[str], Optional[str]]
 
 def _apply_selected_override_files(settings):
-    # setting name -> filename khbr reads from the current folder
+    # override files get moved to root folder so khbr can read them
     destinations = {
         "override_locations": "override_locations.yaml",
         "override_enemies": "override_enemies.yaml",
